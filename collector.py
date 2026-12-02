@@ -37,13 +37,13 @@ def pull_youtube(c):
     for it in pl.get('items', []):
         sn = it['snippet']; vid = sn['resourceId']['videoId']
         vids[vid] = {'id': vid, 'title': sn['title'], 'date': sn['publishedAt'][:10],
-                     'url': 'https://www.youtube.com/watch?v=' + vid, 'views': None, 'likes': None}
+                     'url': 'https://www.youtube.com/watch?v=' + vid, 'views': None, 'likes': None, 'comments': None}
     if vids:
         st2 = getj('https://www.googleapis.com/youtube/v3/videos?' + q({'part': 'statistics', 'id': ','.join(vids), 'key': YT_KEY}))
         for it in st2.get('items', []):
             s = it['statistics']; v = vids.get(it['id'])
             if v is not None:
-                v['views'] = int(s.get('viewCount', 0)); v['likes'] = int(s.get('likeCount', 0)) if 'likeCount' in s else None
+                v['views'] = int(s.get('viewCount', 0)); v['likes'] = int(s.get('likeCount', 0)) if 'likeCount' in s else None; v['comments'] = int(s.get('commentCount', 0)) if 'commentCount' in s else None
     return {'ok': True, 'followers': subs, 'total_views': total, 'videos': list(vids.values()), 'err': None}
 
 # --- TikTok: public profile page, no login ---
@@ -65,7 +65,7 @@ def pull_tiktok(c):
     for vid, it in im.items():
         st = it.get('stats') or {}
         vids.append({'id': vid, 'title': (it.get('desc') or '')[:120],
-                     'views': int(st.get('playCount', 0)), 'likes': int(st.get('diggCount', 0)),
+                     'views': int(st.get('playCount', 0)), 'likes': int(st.get('diggCount', 0)), 'comments': int(st.get('commentCount', 0)),
                      'date': time.strftime('%Y-%m-%d', time.gmtime(int(it.get('createTime', 0)))),
                      'url': c['url'] + '/video/' + vid})
     vids.sort(key=lambda v: -(v['views'] or 0))
@@ -90,11 +90,21 @@ def pull_facebook(c):
             for ins in (p.get('insights', {}).get('data') or []):
                 if ins.get('name') == 'post_video_views' and ins.get('values'):
                     views = ins['values'][0].get('value')
-            vids.append({'id': p['id'], 'title': (p.get('message') or 'ريل')[:120], 'views': views, 'likes': None,
+            vids.append({'id': p['id'], 'title': (p.get('message') or 'ريل')[:120], 'views': views, 'likes': None, 'comments': None,
                          'date': p.get('created_time', '')[:10], 'url': p.get('permalink_url')})
     except Exception as ex:
         print('fb posts fail', ex, file=sys.stderr)
     return {'ok': True, 'followers': fol, 'total_views': None, 'videos': vids, 'err': None}
+
+def manual(key, res):
+    # Optional structured drops committed as manual_<key>.json: {followers,total_views,likes_total,video_count,videos:[{id,title,views,likes,comments,shares,date,url}]}
+    p = os.path.join(BASE, 'manual_%s.json' % key)
+    if not os.path.exists(p): return res
+    try: m = json.load(open(p))
+    except Exception as ex:
+        print('manual', key, 'bad', ex, file=sys.stderr); return res
+    out = dict(res); out.update({k: v for k, v in m.items() if v is not None}); out['ok'] = True; out['err'] = None
+    return out
 
 def main():
     out = {'updated': int(time.time()), 'brand': CFG['brand'], 'platforms': {}}
@@ -104,6 +114,7 @@ def main():
         except Exception as ex:
             out['platforms'][key] = empty(str(ex)[:200])
             print(key, 'fail', ex, file=sys.stderr)
+        if key != 'youtube': out['platforms'][key] = manual(key, out['platforms'][key])
     json.dump(out, open(os.path.join(DATA, 'data.json'), 'w'), ensure_ascii=False)
     print('ok', {k: (v['ok'], v['err']) for k, v in out['platforms'].items()})
 
