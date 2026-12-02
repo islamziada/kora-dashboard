@@ -1,0 +1,26 @@
+name: dash
+on:
+  schedule:
+    - cron: '11 8-22/2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: dash
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: restore state from data branch
+        run: |
+          mkdir -p data
+          git fetch --depth=1 origin data 2>/dev/null && for f in history.json; do git show origin/data:$f > data/$f 2>/dev/null || rm -f data/$f; done || true
+      - name: collect
+        run: python3 collector.py
+      - name: publish data branch
+        run: |
+          cd data
+          git init -q -b data
+          git config user.email dash@local; git config user.name dash
+          git add -A; git commit -qm "data $(date -u +%FT%TZ)"
+          git push -q -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git data
