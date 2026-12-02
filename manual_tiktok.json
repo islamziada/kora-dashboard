@@ -1,0 +1,38 @@
+{
+ "followers": 3,
+ "likes_total": 7,
+ "video_count": 3,
+ "total_views": 112,
+ "videos": [
+  {
+   "id": "tt-egypt",
+   "title": "شورت مصر (44ث)",
+   "views": 60,
+   "likes": 3,
+   "comments": 0,
+   "shares": 0,
+   "date": "",
+   "url": "https://www.tiktok.com/@korastoriesar"
+  },
+  {
+   "id": "tt-omdurman",
+   "title": "فيديو أم درمان (9:13)",
+   "views": 52,
+   "likes": 4,
+   "comments": 0,
+   "shares": 0,
+   "date": "",
+   "url": "https://www.tiktok.com/@korastoriesar"
+  },
+  {
+   "id": "tt-pickles",
+   "title": "شورت بيكلز (44ث)",
+   "views": 0,
+   "likes": 0,
+   "comments": 0,
+   "shares": 0,
+   "date": "",
+   "url": "https://www.tiktok.com/@korastoriesar"
+  }
+ ]
+}
