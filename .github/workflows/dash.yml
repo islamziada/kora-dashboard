@@ -16,6 +16,9 @@ jobs:
           mkdir -p data
           git fetch --depth=1 origin data 2>/dev/null && for f in history.json; do git show origin/data:$f > data/$f 2>/dev/null || rm -f data/$f; done || true
       - name: collect
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          FB_TOKEN: ${{ secrets.FB_TOKEN }}
         run: python3 collector.py
       - name: publish data branch
         run: |
