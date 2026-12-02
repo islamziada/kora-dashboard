@@ -64,8 +64,8 @@ fetch(DATA).then(r=>r.json()).then(d=>{
   cards.appendChild(c);
   if(p.videos&&p.videos.length){
    const s=document.createElement('section');
-   s.innerHTML=`<h3>${label} · الأحدث</h3><table><tr><th>الفيديو</th><th>مشاهدات</th><th>لايكات</th><th>التاريخ</th></tr>`+
-    p.videos.map(v=>`<tr><td>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${v.title||'فيديو'}</a>`:(v.title||'فيديو')}</td><td>${fmt(v.views)}</td><td>${fmt(v.likes)}</td><td class="n">${v.date||'—'}</td></tr>`).join('')+`</table>`;
+   s.innerHTML=`<h3>${label} · الأحدث</h3><table><tr><th>الفيديو</th><th>مشاهدات</th><th>تعليقات</th><th>لايكات</th><th>التاريخ</th></tr>`+
+    p.videos.map(v=>`<tr><td>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${v.title||'فيديو'}</a>`:(v.title||'فيديو')}</td><td>${fmt(v.views)}</td><td>${fmt(v.comments)}</td><td>${fmt(v.likes)}</td><td class="n">${v.date||'—'}</td></tr>`).join('')+`</table>`;
    tables.appendChild(s);
   }
  }
