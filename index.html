@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كورة ستوريز | لوحة المتابعة</title>
+<style>
+:root{--bg:#0b1220;--card:#131c2e;--line:#23304a;--txt:#e8eef7;--dim:#8fa1bd;--green:#22c55e;--yellow:#facc15;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.ball{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--yellow),var(--green) 70%);display:flex;align-items:center;justify-content:center;font-size:24px}
+h1{font-size:22px}
+.sub{color:var(--dim);font-size:13px;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:16px;display:flex;align-items:center;gap:8px}
+.card .num{font-size:30px;font-weight:700;margin-top:10px}
+.card .lbl{color:var(--dim);font-size:12px}
+.card .views{margin-top:8px;font-size:14px;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+section{margin-top:26px}
+section h3{font-size:17px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 12px;font-size:13px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+tr:last-child td{border-bottom:none}
+td a{color:var(--txt);text-decoration:none}
+td a:hover{color:var(--yellow)}
+.n{color:var(--dim)}
+.err{color:#f87171;font-size:13px;margin-top:6px}
+footer{margin-top:34px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="ball">⚽</div>
+<div>
+<h1>كورة ستوريز · لوحة المتابعة</h1>
+<div class="sub" id="updated">…</div>
+</div>
+</header>
+<div class="cards" id="cards"></div>
+<div id="tables"></div>
+<footer>أرقام عامة فقط من الصفحات العامة للمنصات، بدون أي تسجيل دخول. التحديث تلقائي كل ساعتين.</footer>
+</div>
+<script>
+const DATA='https://raw.githubusercontent.com/islamziada/kora-dashboard/data/data.json';
+const P=[['youtube','يوتيوب','#ff4444'],['tiktok','تيك توك','#22c55e'],['facebook','فيسبوك','#3b82f6']];
+const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':''+n;
+fetch(DATA).then(r=>r.json()).then(d=>{
+ const mins=Math.max(0,Math.round((Date.now()/1000-d.updated)/60));
+ document.getElementById('updated').textContent='آخر تحديث من '+(mins<1?'دقيقة':mins<60?mins+' دقيقة':Math.round(mins/60)+' ساعة');
+ const cards=document.getElementById('cards'),tables=document.getElementById('tables');
+ for(const [k,label,color] of P){
+  const p=(d.platforms||{})[k]||{};
+  const c=document.createElement('div');c.className='card';
+  c.innerHTML=`<h2><span class="dot" style="background:${color}"></span>${label}</h2>
+   <div class="num">${fmt(p.followers)}</div><div class="lbl">${k=='youtube'?'مشترك':'متابع'}</div>
+   <div class="views">${p.total_views!=null?'إجمالي مشاهدات: '+fmt(p.total_views):''}${p.video_count!=null?'فيديوهات: '+fmt(p.video_count)+' · ':''}${p.likes_total!=null?'لايكات: '+fmt(p.likes_total):''}</div>`+
+   (p.ok?'':`<div class="err">تعذر الجمع حاليا${p.err?': '+p.err:''}</div>`);
+  cards.appendChild(c);
+  if(p.videos&&p.videos.length){
+   const s=document.createElement('section');
+   s.innerHTML=`<h3>${label} · الأحدث</h3><table><tr><th>الفيديو</th><th>مشاهدات</th><th>لايكات</th><th>التاريخ</th></tr>`+
+    p.videos.map(v=>`<tr><td>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${v.title||'فيديو'}</a>`:(v.title||'فيديو')}</td><td>${fmt(v.views)}</td><td>${fmt(v.likes)}</td><td class="n">${v.date||'—'}</td></tr>`).join('')+`</table>`;
+   tables.appendChild(s);
+  }
+ }
+}).catch(e=>{document.getElementById('updated').textContent='البيانات لسه بتتجهز…';});
+</script>
+</body>
+</html>
