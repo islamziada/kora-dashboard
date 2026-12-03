@@ -34,11 +34,11 @@ function render(){
  let h='',i=0;
  for(const [k,l] of S){ if(F!='all'&&F!=k)continue; i++;
   const it=D.items.filter(x=>x.status==k);
-  h+=`<h2><i>0${i}</i>${l} <small>(${it.length})</small></h2>`+(it.length?it.map(x=>`<div class="item"><div class="row"><span class="tag ${k}">${l}</span><span class="when">${x.when||''}</span></div><div class="t">${x.title}</div>${x.detail?`<div class="d">${x.detail}</div>`:''}</div>`).join(''):'<div class="empty">مفيش حاجة هنا دلوقتي</div>');
+  h+=`<h2><i>0${i}</i>${l} <small>(${it.length})</small></h2>`+(it.length?it.map(x=>`<div class="item"><div class="row"><span class="tag ${k}">${l}</span><span class="when">${x.when||''}</span></div><div class="t">${x.title}</div>${x.detail?`<div class="d">${x.detail}</div>`:''}${x.platforms?`<div class="d">${x.platforms.map(p=>p.n+' '+(p.s=='done'?'✅':'⏳')).join(' / ')}</div>`:''}</div>`).join(''):'<div class="empty">مفيش حاجة هنا دلوقتي</div>');
  }
  document.getElementById('list').innerHTML=h;
 }
-function load(){fetch('tasks.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;D.items.forEach(x=>{if(x.done_at&&Date.now()>=new Date(x.done_at)){x.status='done';x.when='تم'}});
+function load(){fetch('tasks.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;D.items.forEach(x=>{});
  document.getElementById('snap').textContent='آخر تحديث: '+new Date(d.updated).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · اتشيك: '+new Date().toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});
  render()}).catch(()=>{document.getElementById('snap').textContent='بيتجهز…'})}
 load();setInterval(load,60000);
