@@ -38,7 +38,8 @@ function render(){
  }
  document.getElementById('list').innerHTML=h;
 }
-fetch('tasks.json?t='+Math.floor(Date.now()/60000)).then(r=>r.json()).then(d=>{D=d;D.items.forEach(x=>{if(x.done_at&&Date.now()>=new Date(x.done_at)){x.status='done';x.when='تم'}});
- document.getElementById('snap').textContent='آخر تحديث: '+new Date(d.updated).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
- render();setTimeout(()=>location.reload(),300000)}).catch(()=>{document.getElementById('snap').textContent='بيتجهز…'});
+function load(){fetch('tasks.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;D.items.forEach(x=>{if(x.done_at&&Date.now()>=new Date(x.done_at)){x.status='done';x.when='تم'}});
+ document.getElementById('snap').textContent='آخر تحديث: '+new Date(d.updated).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+' · اتشيك: '+new Date().toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});
+ render()}).catch(()=>{document.getElementById('snap').textContent='بيتجهز…'})}
+load();setInterval(load,60000);
 </script></body></html>
