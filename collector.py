@@ -83,12 +83,12 @@ def pull_facebook(c):
     if 'error' in pg: return empty('graph: ' + pg['error'].get('message', 'err')[:120])
     fol = pg.get('followers_count') if pg.get('followers_count') is not None else pg.get('fan_count')
     fields = 'id,title,description,created_time,permalink_url,views,likes.summary(true).limit(0),comments.summary(true).limit(0)'
-    seen = {}
+    seen = {}; dbg = []
     for edge in ('video_reels', 'videos'):
         try:
             r = getj(G + pid + '/' + edge + '?' + q({'fields': fields, 'limit': 25, 'access_token': FB_TOKEN}))
             if 'error' in r:
-                print('fb', edge, r['error'].get('message', '')[:150], file=sys.stderr); continue
+                dbg.append(edge + ': ' + r['error'].get('message', '')[:160]); continue
             for v in r.get('data', []):
                 if v['id'] in seen: continue
                 url = v.get('permalink_url') or ''
@@ -101,7 +101,7 @@ def pull_facebook(c):
             print('fb', edge, 'fail', ex, file=sys.stderr)
     vids = sorted(seen.values(), key=lambda v: v['date'], reverse=True)[:CFG['max_videos_per_platform']]
     tv = sum(v['views'] or 0 for v in vids) if vids else None
-    return {'ok': True, 'followers': fol, 'total_views': tv, 'videos': vids, 'err': None, 'source': 'api'}
+    return {'ok': True, 'followers': fol, 'total_views': tv, 'videos': vids, 'err': None, 'source': 'api', 'debug': dbg + ['n=' + str(len(seen)), 'pid=' + pid[-4:]]}
 
 def manual(key, res):
     # Optional structured drops committed as manual_<key>.json: {followers,total_views,likes_total,video_count,videos:[{id,title,views,likes,comments,shares,date,url}]}
