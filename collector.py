@@ -110,7 +110,7 @@ def manual(key, res):
     try: m = json.load(open(p))
     except Exception as ex:
         print('manual', key, 'bad', ex, file=sys.stderr); return res
-    out = dict(res); out.update({k: v for k, v in m.items() if v is not None}); out['ok'] = True; out['err'] = None
+    out = dict(res); out.update({k: v for k, v in m.items() if v is not None}); out['api_err'] = res.get('err'); out['ok'] = True; out['err'] = None
     return out
 
 def main():
