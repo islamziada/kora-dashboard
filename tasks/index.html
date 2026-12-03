@@ -1,0 +1,44 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة مهامك</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;padding:20px 16px 40px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:30px;margin:6px 0 4px}.sub{color:#666;font-size:14px}.lead{color:#444;margin:14px 0 18px;line-height:1.7}
+.panel{background:#15151b;border-radius:26px;padding:16px;color:#f3f3f3}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cnt{border:1px solid #3a3320;border-radius:16px;padding:14px 6px;text-align:center;background:#1c1c24}
+.cnt b{display:block;font-size:34px;color:#f5c518;font-weight:500}.cnt span{font-size:13px;color:#bbb}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chip{border:1px solid #444;background:none;color:#ddd;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:#f5c518;color:#111;border-color:#f5c518;font-weight:700}
+h2{font-size:19px;font-weight:500;margin:20px 0 8px;border-bottom:1px solid #2c2c36;padding-bottom:10px}
+h2 i{font-style:normal;color:#f5c518;font-size:13px;margin-left:8px}h2 small{color:#999}
+.item{padding:14px 0;border-bottom:1px solid #26262f}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+.tag{border:1px solid #555;border-radius:999px;padding:3px 12px;font-size:12px}
+.tag.waiting{border-color:#f5c518;color:#f5c518}.tag.running{border-color:#4ade80;color:#4ade80}.tag.done{color:#aaa}
+.when{color:#999;font-size:12px}.t{font-size:16px;font-weight:700}.d{color:#aaa;font-size:14px;margin-top:4px;line-height:1.6}
+.empty{color:#888;padding:12px 0}
+</style></head><body><div class="wrap">
+<h1>لوحة مهامك</h1><div class="sub" id="snap">…</div>
+<p class="lead">كل اللي طلبته مني في صفحة واحدة: إيه اللي مستنيك، وإيه اللي شغال، وإيه اللي خلص.</p>
+<div class="panel"><div class="counts" id="counts"></div><div class="chips" id="chips"></div><div id="list"></div></div>
+</div><script>
+const S=[['waiting','مستنيك','محتاجين قرارك'],['running','شغال دلوقتي',''],['done','خلص مؤخرًا','']];
+let F='all',D=null;
+const n=s=>D.items.filter(i=>i.status==s).length;
+function render(){
+ document.getElementById('counts').innerHTML=S.map(([k,l])=>`<div class="cnt"><b>${n(k)}</b><span>${l}</span></div>`).join('');
+ document.getElementById('chips').innerHTML=[['all','الكل',D.items.length]].concat(S.map(([k,l])=>[k,l,n(k)])).map(([k,l,c])=>`<button class="chip ${F==k?'on':''}" data-k="${k}">${l} (${c})</button>`).join('');
+ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{F=b.dataset.k;render()});
+ let h='',i=0;
+ for(const [k,l] of S){ if(F!='all'&&F!=k)continue; i++;
+  const it=D.items.filter(x=>x.status==k);
+  h+=`<h2><i>0${i}</i>${l} <small>(${it.length})</small></h2>`+(it.length?it.map(x=>`<div class="item"><div class="row"><span class="tag ${k}">${l}</span><span class="when">${x.when||''}</span></div><div class="t">${x.title}</div>${x.detail?`<div class="d">${x.detail}</div>`:''}</div>`).join(''):'<div class="empty">مفيش حاجة هنا دلوقتي</div>');
+ }
+ document.getElementById('list').innerHTML=h;
+}
+fetch('tasks.json?t='+Math.floor(Date.now()/60000)).then(r=>r.json()).then(d=>{D=d;
+ document.getElementById('snap').textContent='آخر تحديث: '+new Date(d.updated).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+ render();setTimeout(()=>location.reload(),300000)}).catch(()=>{document.getElementById('snap').textContent='بيتجهز…'});
+</script></body></html>
