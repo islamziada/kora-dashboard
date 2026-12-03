@@ -4,7 +4,7 @@ Writes data/data.json for the dashboard page. Adapter result:
 {'ok': bool, 'followers': int|None, 'total_views': int|None, 'videos': [{'id','title','views','likes','date','url'}], 'err': str|None}
 YouTube: Data API v3 with YT_API_KEY (public counts). TikTok: public profile page JSON, no login.
 Facebook: Graph API with FB_TOKEN page token (followers; views when available)."""
-import json, urllib.request, urllib.parse, re, time, os, sys
+import json, urllib.error, urllib.request, urllib.parse, re, time, os, sys
 
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       'Accept-Language': 'ar,en;q=0.9'}
@@ -17,7 +17,11 @@ def get(u):
     return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read().decode('utf-8', 'replace')
 
 def getj(u):
-    return json.loads(get(u))
+    try:
+        return json.loads(get(u))
+    except urllib.error.HTTPError as e:
+        try: return json.loads(e.read().decode('utf-8', 'replace'))
+        except Exception: raise e
 
 def empty(err):
     return {'ok': False, 'followers': None, 'total_views': None, 'videos': [], 'err': err}
