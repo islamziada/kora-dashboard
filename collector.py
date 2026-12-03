@@ -81,7 +81,7 @@ def pull_tiktok(c):
 # --- Facebook: Graph API, page token (followers; views best-effort) ---
 def pull_facebook(c):
     if not FB_TOKEN: return empty('no FB_TOKEN')
-    pid = os.environ.get('FB_PAGE_ID', '').strip() or c['page_id']; q = urllib.parse.urlencode
+    pid = c['page_id']; q = urllib.parse.urlencode
     G = 'https://graph.facebook.com/v21.0/'
     pg = getj(G + pid + '?' + q({'fields': 'followers_count,fan_count,name', 'access_token': FB_TOKEN}))
     if 'error' in pg: return empty('graph: ' + pg['error'].get('message', 'err')[:120])
