@@ -77,24 +77,31 @@ def pull_tiktok(c):
 # --- Facebook: Graph API, page token (followers; views best-effort) ---
 def pull_facebook(c):
     if not FB_TOKEN: return empty('no FB_TOKEN')
-    pid = c['page_id']; q = urllib.parse.urlencode
-    pg = getj('https://graph.facebook.com/v21.0/' + pid + '?' + q({'fields': 'followers_count,fan_count,name', 'access_token': FB_TOKEN}))
+    pid = os.environ.get('FB_PAGE_ID', '').strip() or c['page_id']; q = urllib.parse.urlencode
+    G = 'https://graph.facebook.com/v21.0/'
+    pg = getj(G + pid + '?' + q({'fields': 'followers_count,fan_count,name', 'access_token': FB_TOKEN}))
     if 'error' in pg: return empty('graph: ' + pg['error'].get('message', 'err')[:120])
-    fol = pg.get('followers_count') or pg.get('fan_count')
-    vids = []
-    try:
-        posts = getj('https://graph.facebook.com/v21.0/' + pid + '/published_posts?' + q({
-            'fields': 'message,created_time,permalink_url,insights.metric(post_video_views)', 'limit': CFG['max_videos_per_platform'], 'access_token': FB_TOKEN}))
-        for p in posts.get('data', []):
-            views = None
-            for ins in (p.get('insights', {}).get('data') or []):
-                if ins.get('name') == 'post_video_views' and ins.get('values'):
-                    views = ins['values'][0].get('value')
-            vids.append({'id': p['id'], 'title': (p.get('message') or 'ريل')[:120], 'views': views, 'likes': None, 'comments': None,
-                         'date': p.get('created_time', '')[:10], 'url': p.get('permalink_url')})
-    except Exception as ex:
-        print('fb posts fail', ex, file=sys.stderr)
-    return {'ok': True, 'followers': fol, 'total_views': None, 'videos': vids, 'err': None}
+    fol = pg.get('followers_count') if pg.get('followers_count') is not None else pg.get('fan_count')
+    fields = 'id,title,description,created_time,permalink_url,views,likes.summary(true).limit(0),comments.summary(true).limit(0)'
+    seen = {}
+    for edge in ('video_reels', 'videos'):
+        try:
+            r = getj(G + pid + '/' + edge + '?' + q({'fields': fields, 'limit': 25, 'access_token': FB_TOKEN}))
+            if 'error' in r:
+                print('fb', edge, r['error'].get('message', '')[:150], file=sys.stderr); continue
+            for v in r.get('data', []):
+                if v['id'] in seen: continue
+                url = v.get('permalink_url') or ''
+                if url.startswith('/'): url = 'https://www.facebook.com' + url
+                seen[v['id']] = {'id': v['id'], 'title': (v.get('title') or v.get('description') or 'ريل')[:120],
+                    'views': v.get('views'), 'likes': (v.get('likes') or {}).get('summary', {}).get('total_count'),
+                    'comments': (v.get('comments') or {}).get('summary', {}).get('total_count'),
+                    'date': (v.get('created_time') or '')[:10], 'url': url}
+        except Exception as ex:
+            print('fb', edge, 'fail', ex, file=sys.stderr)
+    vids = sorted(seen.values(), key=lambda v: v['date'], reverse=True)[:CFG['max_videos_per_platform']]
+    tv = sum(v['views'] or 0 for v in vids) if vids else None
+    return {'ok': True, 'followers': fol, 'total_views': tv, 'videos': vids, 'err': None, 'source': 'api'}
 
 def manual(key, res):
     # Optional structured drops committed as manual_<key>.json: {followers,total_views,likes_total,video_count,videos:[{id,title,views,likes,comments,shares,date,url}]}
@@ -114,7 +121,7 @@ def main():
         except Exception as ex:
             out['platforms'][key] = empty(str(ex)[:200])
             print(key, 'fail', ex, file=sys.stderr)
-        if key != 'youtube': out['platforms'][key] = manual(key, out['platforms'][key])
+        if key != 'youtube' and not (key == 'facebook' and out['platforms'][key].get('source') == 'api' and out['platforms'][key].get('videos')): out['platforms'][key] = manual(key, out['platforms'][key])
     json.dump(out, open(os.path.join(DATA, 'data.json'), 'w'), ensure_ascii=False)
     print('ok', {k: (v['ok'], v['err']) for k, v in out['platforms'].items()})
 
